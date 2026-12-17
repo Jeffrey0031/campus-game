@@ -1,0 +1,1962 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>校園突圍：鋼鐵直男大作戰 - 2D 橫向動作生存</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #1a1b26;
+            --panel-bg: rgba(26, 27, 38, 0.92);
+            --accent-blue: #38bdf8;
+            --accent-pink: #fb7185;
+            --accent-gold: #fbbf24;
+            --text-light: #f8fafc;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0f172a;
+            color: var(--text-light);
+            font-family: 'Noto Sans TC', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            aspect-ratio: 16 / 9;
+            max-height: 82vh;
+            background: #1e293b;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 3px #334155;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 頂部 HUD 介面 */
+        #hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 12px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .hud-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(4px);
+            padding: 8px 14px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .hp-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .hp-label {
+            font-size: 12px;
+            font-weight: 900;
+            color: #94a3b8;
+            letter-spacing: 1px;
+        }
+
+        .hearts-container {
+            display: flex;
+            gap: 4px;
+        }
+
+        .heart-icon {
+            width: 20px;
+            height: 20px;
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .heart-icon.lost {
+            opacity: 0.25;
+            transform: scale(0.8);
+            filter: grayscale(1);
+        }
+
+        .bar-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .bar-bg {
+            width: 110px;
+            height: 8px;
+            background: #334155;
+            border-radius: 99px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        #dash-bar {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, #0284c7, #38bdf8);
+            transition: width 0.05s linear;
+        }
+
+        #charge-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #f59e0b, #fef08a);
+        }
+
+        .timer-box {
+            text-align: center;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(4px);
+            padding: 8px 20px;
+            border-radius: 14px;
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .timer-title {
+            font-size: 11px;
+            color: #38bdf8;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        #survival-time {
+            font-family: 'Press Start 2P', monospace;
+            font-size: 20px;
+            color: #ffffff;
+            margin-top: 4px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .best-record {
+            font-size: 11px;
+            color: #fbbf24;
+            margin-top: 3px;
+            font-weight: 700;
+        }
+
+        .right-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .stat-pill {
+            background: rgba(15, 23, 42, 0.75);
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            border: 1px solid rgba(255,255,255,0.12);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        #mute-btn {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            transition: all 0.15s;
+        }
+
+        #mute-btn:hover {
+            background: #334155;
+            transform: scale(1.05);
+        }
+
+        /* 覆蓋層（開始畫面 / Game Over） */
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.84);
+            backdrop-filter: blur(6px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 20;
+            text-align: center;
+            transition: opacity 0.25s ease;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .game-badge {
+            background: linear-gradient(135deg, #fb7185, #e11d48);
+            color: white;
+            font-size: 12px;
+            font-weight: 900;
+            padding: 4px 12px;
+            border-radius: 99px;
+            letter-spacing: 1.5px;
+            margin-bottom: 10px;
+            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.4);
+        }
+
+        .game-title {
+            font-size: clamp(24px, 4vw, 40px);
+            font-weight: 900;
+            margin: 0 0 8px 0;
+            background: linear-gradient(to right, #ffffff, #bae6fd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 4px 20px rgba(56, 189, 248, 0.3);
+        }
+
+        .game-subtitle {
+            font-size: clamp(13px, 1.8vw, 15px);
+            color: #cbd5e1;
+            max-width: 580px;
+            line-height: 1.5;
+            margin-bottom: 18px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            background: rgba(30, 41, 59, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 20px;
+            border-radius: 14px;
+            margin-bottom: 22px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        kbd {
+            background: #0f172a;
+            border: 1px solid #475569;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-family: monospace;
+            font-size: 12px;
+            color: #38bdf8;
+            font-weight: bold;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            color: white;
+            border: none;
+            padding: 14px 36px;
+            font-size: 18px;
+            font-weight: 900;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5), inset 0 1px 0 rgba(255,255,255,0.3);
+            transition: transform 0.15s, box-shadow 0.15s;
+            letter-spacing: 1px;
+        }
+
+        .primary-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 12px 30px rgba(37, 99, 235, 0.65);
+        }
+
+        .primary-btn:active {
+            transform: translateY(1px);
+        }
+
+        /* 結算面板 */
+        .result-card {
+            background: rgba(30, 41, 59, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 18px 28px;
+            margin-bottom: 20px;
+            min-width: 300px;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            font-size: 20px;
+            font-weight: 900;
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.15);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            padding: 6px 18px;
+            border-radius: 99px;
+            margin-bottom: 14px;
+        }
+
+        .result-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.1);
+            font-size: 15px;
+        }
+
+        .result-row:last-child {
+            border-bottom: none;
+        }
+
+        .result-val {
+            font-weight: 900;
+            color: #38bdf8;
+        }
+
+        /* 底部提示與觸控按鈕 */
+        #footer-bar {
+            width: 100%;
+            max-width: 960px;
+            margin-top: 10px;
+            padding: 0 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: #94a3b8;
+            font-size: 12px;
+        }
+
+        .key-hints-inline {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        /* 行動裝置虛擬按鍵 */
+        #touch-controls {
+            display: none;
+            width: 100%;
+            max-width: 960px;
+            padding: 10px 16px;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .touch-pad-left, .touch-pad-right {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .t-btn {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            background: rgba(30, 41, 59, 0.85);
+            border: 2px solid rgba(148, 163, 184, 0.35);
+            color: white;
+            font-weight: 900;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+        }
+
+        .t-btn:active, .t-btn.active {
+            background: #38bdf8;
+            color: #0f172a;
+            transform: scale(0.94);
+        }
+
+        .t-btn-action {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            #game-wrapper {
+                border-radius: 0;
+                max-height: 62vh;
+            }
+            #footer-bar {
+                display: none;
+            }
+            #touch-controls {
+                display: flex;
+            }
+            .controls-grid {
+                grid-template-columns: 1fr;
+                font-size: 12px;
+                padding: 10px 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-wrapper">
+        <canvas id="gameCanvas"></canvas>
+
+        <!-- 頂部狀態列 HUD -->
+        <div id="hud">
+            <div class="hud-group">
+                <div class="hp-row">
+                    <span class="hp-label">理智 HP</span>
+                    <div class="hearts-container" id="hp-hearts"></div>
+                </div>
+                <div class="bar-wrapper">
+                    <span class="hp-label" style="width: 44px;">衝刺</span>
+                    <div class="bar-bg"><div id="dash-bar"></div></div>
+                </div>
+                <div class="bar-wrapper">
+                    <span class="hp-label" style="width: 44px;">蓄力</span>
+                    <div class="bar-bg"><div id="charge-bar"></div></div>
+                </div>
+            </div>
+
+            <div class="timer-box">
+                <div class="timer-title">存活時間 SURVIVAL</div>
+                <div id="survival-time">00.00s</div>
+                <div class="best-record">最高紀錄: <span id="best-time-display">00.00s</span></div>
+            </div>
+
+            <div class="right-controls">
+                <div class="stat-pill" title="已勸退的女學生人數">
+                    <span>📄 勸退:</span>
+                    <span id="repel-count" style="color: #38bdf8;">0</span>
+                </div>
+                <button id="mute-btn" title="切換音效">🔊</button>
+            </div>
+        </div>
+
+        <!-- 開始畫面 -->
+        <div id="start-screen" class="overlay">
+            <div class="game-badge">MEGA CAMPUS SURVIVOR</div>
+            <h1 class="game-title">校園突圍：鋼鐵直男大作戰</h1>
+            <p class="game-subtitle">
+                全校的女學生都朝你湧來了！運用洛克人般的靈活身法，在多層教室跳台間穿梭，閃避愛心彈幕並射出「拒絕信紙飛機」冷靜她們，挑戰你的存活時間極限！
+            </p>
+            <div class="controls-grid">
+                <div class="control-item"><kbd>←</kbd><kbd>→</kbd> 或 <kbd>A</kbd><kbd>D</kbd> 左右移動</div>
+                <div class="control-item"><kbd>X</kbd> / <kbd>K</kbd> / <kbd>空白鍵</kbd> 可變高度跳躍</div>
+                <div class="control-item"><kbd>↓</kbd> + <kbd>跳躍</kbd> 穿透跳台往下跳</div>
+                <div class="control-item"><kbd>C</kbd> / <kbd>L</kbd> / <kbd>Shift</kbd> 空中/地面高速衝刺</div>
+                <div class="control-item"><kbd>Z</kbd> / <kbd>J</kbd> 射擊紙飛機 (長按蓄力大招)</div>
+                <div class="control-item">🥤 冰紅茶回血 ｜ 📣 教官哨子震懾全場</div>
+            </div>
+            <button id="start-btn" class="primary-btn">開始挑戰</button>
+        </div>
+
+        <!-- Game Over 結算畫面 -->
+        <div id="gameover-screen" class="overlay hidden">
+            <div class="game-badge" style="background: #e11d48;">防線失守！被愛心淹沒了</div>
+            <h2 class="game-title" style="margin-bottom: 12px;">挑戰結算</h2>
+            <div class="result-card">
+                <div id="rank-title" class="rank-badge">稱號計算中...</div>
+                <div class="result-row">
+                    <span>本次存活時間</span>
+                    <span id="final-time" class="result-val">00.00 秒</span>
+                </div>
+                <div class="result-row">
+                    <span>歷史最高紀錄</span>
+                    <span id="final-best" class="result-val" style="color: #fbbf24;">00.00 秒</span>
+                </div>
+                <div class="result-row">
+                    <span>冷靜勸退人數</span>
+                    <span id="final-repels" class="result-val">0 人</span>
+                </div>
+                <div class="result-row">
+                    <span>閃避愛心次數</span>
+                    <span id="final-dodges" class="result-val">0 發</span>
+                </div>
+            </div>
+            <button id="restart-btn" class="primary-btn">再次挑戰 (Enter)</button>
+        </div>
+    </div>
+
+    <!-- 電腦版底部快捷操作提示 -->
+    <div id="footer-bar">
+        <div class="key-hints-inline">
+            <span>移動: <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></span>
+            <span>跳躍: <kbd>Space</kbd> / <kbd>X</kbd> (下+跳穿台)</span>
+            <span>衝刺: <kbd>Shift</kbd> / <kbd>C</kbd></span>
+            <span>射擊/蓄力: <kbd>Z</kbd> / <kbd>J</kbd></span>
+        </div>
+        <div>提示：衝刺瞬間具備短暫無敵，可穿過愛心！</div>
+    </div>
+
+    <!-- 手機/平板觸控虛擬按鍵 -->
+    <div id="touch-controls">
+        <div class="touch-pad-left">
+            <button class="t-btn" data-key="ArrowLeft">◀</button>
+            <button class="t-btn" data-key="ArrowDown">▼</button>
+            <button class="t-btn" data-key="ArrowRight">▶</button>
+        </div>
+        <div class="touch-pad-right">
+            <button class="t-btn t-btn-action" data-key="KeyC" style="border-color: #38bdf8;">衝刺</button>
+            <button class="t-btn t-btn-action" data-key="KeyZ" style="border-color: #fbbf24;">射擊</button>
+            <button class="t-btn t-btn-action" data-key="Space" style="border-color: #4ade80;">跳躍</button>
+        </div>
+    </div>
+
+<script>
+/**
+ * ==========================================
+ * 1. Web Audio API 復古街機音效與 BGM 合成器
+ * ==========================================
+ */
+class SoundSystem {
+    constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+    }
+
+    init() {
+        if (!this.ctx) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    }
+
+    toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) {
+            this.stopBGM();
+        } else if (gameState === 'PLAYING') {
+            this.startBGM();
+        }
+        return this.muted;
+    }
+
+    playTone(freq, type, duration, vol = 0.12, slideFreq = null) {
+        if (this.muted || !this.ctx) return;
+        try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            if (slideFreq) {
+                osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+    }
+
+    playJump() {
+        this.playTone(240, 'square', 0.16, 0.1, 560);
+    }
+
+    playDash() {
+        this.playTone(520, 'sawtooth', 0.18, 0.12, 130);
+    }
+
+    playShoot(charged = false) {
+        if (charged) {
+            this.playTone(880, 'square', 0.28, 0.16, 220);
+            setTimeout(() => this.playTone(1174, 'sawtooth', 0.25, 0.14, 330), 40);
+        } else {
+            this.playTone(680, 'triangle', 0.1, 0.11, 290);
+        }
+    }
+
+    playHeartShoot() {
+        this.playTone(780, 'sine', 0.12, 0.06, 980);
+    }
+
+    playHitEnemy(stunned = false) {
+        if (stunned) {
+            this.playTone(440, 'square', 0.15, 0.12, 660);
+        } else {
+            this.playTone(300, 'square', 0.08, 0.09, 180);
+        }
+    }
+
+    playPlayerHurt() {
+        this.playTone(180, 'sawtooth', 0.35, 0.2, 55);
+    }
+
+    playPowerup(isWhistle = false) {
+        if (isWhistle) {
+            // 教官哨子高頻顫音
+            this.playTone(2600, 'sine', 0.35, 0.15, 2450);
+            setTimeout(() => this.playTone(2650, 'sine', 0.25, 0.15, 2300), 80);
+        } else {
+            // 冰紅茶回血
+            this.playTone(523.25, 'sine', 0.1, 0.12);
+            setTimeout(() => this.playTone(659.25, 'sine', 0.1, 0.12), 70);
+            setTimeout(() => this.playTone(783.99, 'sine', 0.18, 0.14), 140);
+        }
+    }
+
+    startBGM() {
+        this.stopBGM();
+        if (this.muted) return;
+        // 輕快熱血的校園街機 Bassline 節奏 (140 BPM)
+        const notes = [
+            261.63, 0, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66,
+            246.94, 0, 293.66, 349.23, 392.00, 349.23, 293.66, 261.63
+        ];
+        this.bgmStep = 0;
+        this.bgmInterval = setInterval(() => {
+            if (this.muted || gameState !== 'PLAYING') return;
+            const freq = notes[this.bgmStep % notes.length];
+            if (freq > 0) {
+                this.playTone(freq, 'triangle', 0.13, 0.045);
+            }
+            this.bgmStep++;
+        }, 160);
+    }
+
+    stopBGM() {
+        if (this.bgmInterval) {
+            clearInterval(this.bgmInterval);
+            this.bgmInterval = null;
+        }
+    }
+}
+
+const sound = new SoundSystem();
+
+/**
+ * ==========================================
+ * 2. 遊戲核心設定與畫布初始化
+ * ==========================================
+ */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// 邏輯解析度（固定 16:9 座標系，確保不同螢幕遊玩體驗一致）
+const WORLD_W = 960;
+const WORLD_H = 540;
+canvas.width = WORLD_W;
+canvas.height = WORLD_H;
+
+const GRAVITY = 1650;
+const GROUND_Y = 475;
+
+// 多層單向穿透跳台配置 (洛克人經典雙層/三層空間設計)
+const PLATFORMS = [
+    // 下層左右跳台
+    { x: 90,  y: 365, w: 220, h: 14, label: '課桌區 A' },
+    { x: 650, y: 365, w: 220, h: 14, label: '課桌區 B' },
+    // 中層中央大跳台
+    { x: 340, y: 275, w: 280, h: 14, label: '講台高架' },
+    // 上層左右制高點跳台
+    { x: 110, y: 185, w: 200, h: 14, label: '書櫃頂端' },
+    { x: 650, y: 185, w: 200, h: 14, label: '置物櫃頂' }
+];
+
+// 遊戲狀態變數
+let gameState = 'START'; // START, PLAYING, GAMEOVER
+let lastTime = 0;
+let survivalTime = 0;
+let bestTime = parseFloat(localStorage.getItem('campus_survivor_best') || '0');
+let repelCount = 0;
+let dodgedHearts = 0;
+let screenShake = 0;
+let whistleFlash = 0;
+
+// 實體陣列
+let player = null;
+let enemies = [];
+let projectiles = [];
+let hearts = [];
+let particles = [];
+let afterimages = [];
+let items = [];
+let floatingTexts = [];
+
+let spawnTimer = 1.0;
+let itemSpawnTimer = 8.0;
+
+/**
+ * ==========================================
+ * 3. 輸入控制系統 (鍵盤 + 觸控)
+ * ==========================================
+ */
+const keys = {};
+const justPressed = {};
+
+window.addEventListener('keydown', (e) => {
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+    }
+    if (!keys[e.code]) {
+        justPressed[e.code] = true;
+    }
+    keys[e.code] = true;
+
+    if (e.code === 'Enter' && gameState === 'GAMEOVER') {
+        startGame();
+    }
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+// 綁定行動裝置觸控按鈕
+document.querySelectorAll('.t-btn').forEach(btn => {
+    const code = btn.getAttribute('data-key');
+    const press = (e) => {
+        e.preventDefault();
+        if (!keys[code]) justPressed[code] = true;
+        keys[code] = true;
+        btn.classList.add('active');
+    };
+    const release = (e) => {
+        e.preventDefault();
+        keys[code] = false;
+        btn.classList.remove('active');
+    };
+    btn.addEventListener('touchstart', press, { passive: false });
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('mousedown', press);
+    btn.addEventListener('mouseup', release);
+    btn.addEventListener('mouseleave', release);
+});
+
+function isLeft()  { return keys['ArrowLeft'] || keys['KeyA']; }
+function isRight() { return keys['ArrowRight'] || keys['KeyD']; }
+function isDown()  { return keys['ArrowDown'] || keys['KeyS']; }
+function isJumpHeld() { return keys['Space'] || keys['KeyX'] || keys['KeyK']; }
+function isJumpPressed() { return justPressed['Space'] || justPressed['KeyX'] || justPressed['KeyK']; }
+function isDashPressed() { return justPressed['ShiftLeft'] || justPressed['ShiftRight'] || justPressed['KeyC'] || justPressed['KeyL']; }
+function isShootHeld() { return keys['KeyZ'] || keys['KeyJ']; }
+function isShootPressed() { return justPressed['KeyZ'] || justPressed['KeyJ']; }
+
+/**
+ * ==========================================
+ * 4. 玩家角色類別（穿制服男學生 - 洛克人手感）
+ * ==========================================
+ */
+class Player {
+    constructor() {
+        this.w = 32;
+        this.h = 46;
+        this.x = WORLD_W / 2 - this.w / 2;
+        this.y = GROUND_Y - this.h;
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = 1; // 1: 右, -1: 左
+        this.onGround = false;
+
+        // 數值設定
+        this.maxHp = 5;
+        this.hp = 5;
+        this.moveSpeed = 310;
+        this.jumpForce = -640;
+
+        // 衝刺 Dash 系統
+        this.isDashing = false;
+        this.dashTimer = 0;
+        this.dashDuration = 0.22;
+        this.dashSpeed = 690;
+        this.dashCooldown = 0;
+        this.dashMaxCooldown = 0.75;
+        this.afterimageTimer = 0;
+
+        // 單向跳台穿透計時
+        this.dropThroughTimer = 0;
+
+        // 攻擊與蓄力系統
+        this.shootCooldown = 0;
+        this.chargeTime = 0;
+        this.maxChargeTime = 0.85;
+
+        // 無敵幀與動畫
+        this.invulnTimer = 0;
+        this.animTimer = 0;
+        this.shootAnimTimer = 0;
+    }
+
+    update(dt) {
+        this.animTimer += dt;
+        if (this.invulnTimer > 0) this.invulnTimer -= dt;
+        if (this.shootCooldown > 0) this.shootCooldown -= dt;
+        if (this.shootAnimTimer > 0) this.shootAnimTimer -= dt;
+        if (this.dropThroughTimer > 0) this.dropThroughTimer -= dt;
+        if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+
+        // 1. 衝刺觸發 (地面或空中皆可衝刺)
+        if (isDashPressed() && !this.isDashing && this.dashCooldown <= 0) {
+            this.isDashing = true;
+            this.dashTimer = this.dashDuration;
+            this.dashCooldown = this.dashMaxCooldown;
+            this.vy = 0; // 空中衝刺時短暫滯空
+            if (isLeft()) this.facing = -1;
+            else if (isRight()) this.facing = 1;
+            sound.playDash();
+            spawnParticles(this.x + this.w / 2, this.y + this.h / 2, '#38bdf8', 10);
+        }
+
+        // 2. 水平移動邏輯
+        if (this.isDashing) {
+            this.dashTimer -= dt;
+            this.vx = this.facing * this.dashSpeed;
+            this.afterimageTimer -= dt;
+            if (this.afterimageTimer <= 0) {
+                this.afterimageTimer = 0.03;
+                afterimages.push({
+                    x: this.x, y: this.y, w: this.w, h: this.h,
+                    facing: this.facing, alpha: 0.55
+                });
+            }
+            if (this.dashTimer <= 0) {
+                this.isDashing = false;
+                this.vx *= 0.45;
+            }
+        } else {
+            let moveDir = 0;
+            if (isLeft()) moveDir -= 1;
+            if (isRight()) moveDir += 1;
+            if (moveDir !== 0) {
+                this.facing = moveDir;
+                this.vx = moveDir * this.moveSpeed;
+            } else {
+                this.vx = 0;
+            }
+        }
+
+        // 3. 跳躍與「下 + 跳躍」穿透跳台
+        if (isJumpPressed() && this.onGround) {
+            if (isDown() && this.y + this.h < GROUND_Y - 5) {
+                // 從懸空跳台往下穿過
+                this.dropThroughTimer = 0.22;
+                this.onGround = false;
+                this.y += 4;
+            } else {
+                // 正常跳躍
+                this.vy = this.jumpForce;
+                this.onGround = false;
+                this.isDashing = false;
+                sound.playJump();
+                spawnParticles(this.x + this.w / 2, this.y + this.h, '#cbd5e1', 6);
+            }
+        }
+
+        // 洛克人特色：可變跳躍高度（放開跳躍鍵時立即削減上升速度）
+        if (!isJumpHeld() && this.vy < -220) {
+            this.vy *= 0.55;
+        }
+
+        // 4. 重力與位置更新
+        const prevBottom = this.y + this.h;
+        if (!this.isDashing) {
+            this.vy += GRAVITY * dt;
+        }
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        // 畫面左右邊界限制
+        if (this.x < 16) this.x = 16;
+        if (this.x + this.w > WORLD_W - 16) this.x = WORLD_W - 16 - this.w;
+
+        // 5. 地面與多層跳台碰撞檢測
+        this.onGround = false;
+        if (this.y + this.h >= GROUND_Y) {
+            this.y = GROUND_Y - this.h;
+            this.vy = 0;
+            this.onGround = true;
+        } else if (this.vy >= 0 && this.dropThroughTimer <= 0) {
+            for (const p of PLATFORMS) {
+                const withinX = (this.x + this.w - 6 > p.x) && (this.x + 6 < p.x + p.w);
+                if (withinX && prevBottom <= p.y + 8 && this.y + this.h >= p.y) {
+                    this.y = p.y - this.h;
+                    this.vy = 0;
+                    this.onGround = true;
+                    break;
+                }
+            }
+        }
+
+        // 6. 射擊與蓄力機制（拒絕信紙飛機）
+        if (isShootPressed() && this.shootCooldown <= 0) {
+            this.firePaperPlane(false);
+        }
+        if (isShootHeld()) {
+            this.chargeTime = Math.min(this.maxChargeTime, this.chargeTime + dt);
+        } else {
+            if (this.chargeTime >= this.maxChargeTime) {
+                this.firePaperPlane(true); // 釋放滿蓄力大招！
+            }
+            this.chargeTime = 0;
+        }
+    }
+
+    firePaperPlane(isCharged) {
+        this.shootCooldown = 0.2;
+        this.shootAnimTimer = 0.18;
+        const spawnX = this.facing === 1 ? this.x + this.w + 4 : this.x - 16;
+        const spawnY = this.y + 18;
+
+        projectiles.push({
+            x: spawnX,
+            y: spawnY,
+            vx: this.facing * (isCharged ? 760 : 580),
+            vy: 0,
+            dir: this.facing,
+            charged: isCharged,
+            radius: isCharged ? 20 : 9,
+            pierce: isCharged ? 4 : 1,
+            hitSet: new Set()
+        });
+
+        sound.playShoot(isCharged);
+        if (isCharged) {
+            screenShake = 6;
+            spawnParticles(spawnX, spawnY, '#fbbf24', 14);
+            addFloatingText(this.x + this.w / 2, this.y - 12, '超級好人卡！', '#fbbf24');
+        }
+    }
+
+    takeDamage() {
+        if (this.invulnTimer > 0 || this.isDashing) return;
+        this.hp--;
+        this.invulnTimer = 1.35;
+        screenShake = 12;
+        sound.playPlayerHurt();
+        spawnParticles(this.x + this.w / 2, this.y + this.h / 2, '#fb7185', 18);
+        addFloatingText(this.x + this.w / 2, this.y - 15, '心動動搖 -1 HP!', '#fb7185');
+        updateHUD();
+
+        if (this.hp <= 0) {
+            endGame();
+        }
+    }
+
+    draw(ctx) {
+        // 無敵閃爍效果
+        if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 18) % 2 === 0) {
+            return;
+        }
+
+        ctx.save();
+        const cx = this.x + this.w / 2;
+        const cy = this.y + this.h / 2;
+
+        // 蓄力光環特效
+        if (this.chargeTime > 0.2) {
+            const ratio = this.chargeTime / this.maxChargeTime;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 24 + Math.sin(this.animTimer * 30) * 3, 0, Math.PI * 2);
+            ctx.strokeStyle = ratio >= 1 ? '#fbbf24' : 'rgba(56, 189, 248, 0.7)';
+            ctx.lineWidth = ratio >= 1 ? 3.5 : 2;
+            ctx.stroke();
+        }
+
+        ctx.translate(cx, cy);
+        ctx.scale(this.facing, 1);
+
+        // 跑步腿部擺動計算
+        const isMoving = Math.abs(this.vx) > 10 && this.onGround;
+        const legSwing = isMoving ? Math.sin(this.animTimer * 18) * 7 : 0;
+
+        // 制服長褲（深藍灰）
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-9 + legSwing, 6, 7, 17);
+        ctx.fillRect(2 - legSwing, 6, 7, 17);
+
+        // 白色運動鞋
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(-9 + legSwing, 20, 9, 4);
+        ctx.fillRect(2 - legSwing, 20, 9, 4);
+
+        // 日系立領學蘭制服上衣（深海軍藍 + 金扣）
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(-11, -10, 22, 19, 4);
+        ctx.fill();
+
+        // 制服金色鈕扣與白領邊
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(3, -6, 2.5, 2.5);
+        ctx.fillRect(3, -1, 2.5, 2.5);
+        ctx.fillRect(3, 4, 2.5, 2.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-5, -11, 11, 3);
+
+        // 頭部與臉龐
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -17, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 帥氣黑短髮（帶有一點動漫瀏海）
+        ctx.fillStyle = '#18181b';
+        ctx.beginPath();
+        ctx.arc(0, -19, 10.5, Math.PI, Math.PI * 2.15);
+        ctx.lineTo(10, -15);
+        ctx.lineTo(4, -18);
+        ctx.lineTo(0, -14);
+        ctx.lineTo(-5, -18);
+        ctx.lineTo(-10, -14);
+        ctx.closePath();
+        ctx.fill();
+
+        // 堅定的眼神（冷靜藍色眼眸）
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(3, -18, 3, 3.5);
+
+        // 手臂（射擊時向前伸出持紙飛機）
+        ctx.fillStyle = '#0f172a';
+        if (this.shootAnimTimer > 0) {
+            ctx.fillRect(4, -7, 14, 6);
+            ctx.fillStyle = '#fed7aa';
+            ctx.fillRect(16, -7, 4, 5);
+        } else {
+            ctx.fillRect(-3 - legSwing * 0.5, -7, 7, 13);
+        }
+
+        ctx.restore();
+    }
+}
+
+/**
+ * ==========================================
+ * 5. 敵人類別（女學生：發射愛心 + 飛撲追擊）
+ * ==========================================
+ */
+class Schoolgirl {
+    constructor(type) {
+        this.type = type; // 'normal' (普通制服), 'runner' (運動社快腿), 'shooter' (三連發學妹)
+        this.w = 30;
+        this.h = 44;
+
+        // 從畫面左右邊緣地面或高處跳台角落生成
+        const spawnSide = Math.random() < 0.5 ? 'LEFT' : 'RIGHT';
+        const spawnHigh = Math.random() < 0.45;
+
+        if (spawnHigh) {
+            this.x = spawnSide === 'LEFT' ? 20 : WORLD_W - 20 - this.w;
+            this.y = 140;
+        } else {
+            this.x = spawnSide === 'LEFT' ? -this.w : WORLD_W;
+            this.y = GROUND_Y - this.h;
+        }
+
+        this.vx = 0;
+        this.vy = 0;
+        this.facing = spawnSide === 'LEFT' ? 1 : -1;
+        this.onGround = false;
+
+        // 依據變體設定屬性
+        const difficultyMult = 1 + Math.min(survivalTime / 90, 0.75);
+        if (type === 'runner') {
+            this.hp = 2;
+            this.speed = 195 * difficultyMult;
+            this.hairColor = '#f97316'; // 活力橘馬尾
+            this.ribbonColor = '#38bdf8';
+            this.shootInterval = 2.8;
+        } else if (type === 'shooter') {
+            this.hp = 2;
+            this.speed = 115 * difficultyMult;
+            this.hairColor = '#a855f7'; // 雙馬尾紫髮學妹
+            this.ribbonColor = '#fbbf24';
+            this.shootInterval = 1.9;
+        } else {
+            this.hp = 2;
+            this.speed = 145 * difficultyMult;
+            this.hairColor = '#451a03'; // 經典栗子色長髮
+            this.ribbonColor = '#fb7185';
+            this.shootInterval = 2.3;
+        }
+
+        // AI 狀態機
+        this.spottedPlayer = false;
+        this.alertTimer = 0;      // 發現玩家時的驚嘆號提示
+        this.shootTimer = 0.8 + Math.random() * 1.2;
+        this.lungeCooldown = 1.5 + Math.random();
+        this.isLunging = false;
+        this.lungeTimer = 0;
+        this.stunTimer = 0;       // 被紙飛機擊中暈眩時間
+        this.jumpTimer = 0.6 + Math.random();
+        this.animTimer = Math.random() * 10;
+    }
+
+    update(dt) {
+        this.animTimer += dt;
+        if (this.alertTimer > 0) this.alertTimer -= dt;
+        if (this.lungeCooldown > 0) this.lungeCooldown -= dt;
+        if (this.jumpTimer > 0) this.jumpTimer -= dt;
+
+        // 暈眩狀態（被紙飛機冷靜）
+        if (this.stunTimer > 0) {
+            this.stunTimer -= dt;
+            this.vx *= 0.85;
+            this.vy += GRAVITY * dt;
+            this.applyPhysics(dt);
+            return;
+        }
+
+        const dx = (player.x + player.w / 2) - (this.x + this.w / 2);
+        const dy = (player.y + player.h / 2) - (this.y + this.h / 2);
+        const dist = Math.hypot(dx, dy);
+
+        // 1. 發現玩家偵測（進入視野即冒出驚嘆號並鎖定）
+        if (!this.spottedPlayer && dist < 560) {
+            this.spottedPlayer = true;
+            this.alertTimer = 0.85;
+            sound.playHeartShoot();
+        }
+
+        if (!this.isLunging) {
+            this.facing = dx >= 0 ? 1 : -1;
+        }
+
+        // 2. 飛撲攻擊（靠近玩家且冷卻結束時朝玩家撲來）
+        if (this.isLunging) {
+            this.lungeTimer -= dt;
+            if (this.lungeTimer <= 0) {
+                this.isLunging = false;
+            }
+        } else if (this.spottedPlayer && dist < 210 && Math.abs(dy) < 90 && this.lungeCooldown <= 0 && this.onGround) {
+            this.isLunging = true;
+            this.lungeTimer = 0.42;
+            this.lungeCooldown = 2.6;
+            this.vx = this.facing * (this.speed * 2.15);
+            this.vy = -280;
+            this.onGround = false;
+            this.alertTimer = 0.6;
+            spawnParticles(this.x + this.w / 2, this.y + this.h, '#fb7185', 8);
+        } else {
+            // 持續朝玩家移動追擊
+            this.vx = this.facing * this.speed;
+
+            // 若玩家在較高跳台，自動跳躍追上
+            if (this.onGround && this.jumpTimer <= 0 && dy < -45 && Math.abs(dx) < 320) {
+                this.vy = -590;
+                this.onGround = false;
+                this.jumpTimer = 1.1 + Math.random() * 0.6;
+            }
+        }
+
+        // 3. 發射愛心彈幕
+        if (this.spottedPlayer && !this.isLunging) {
+            this.shootTimer -= dt;
+            if (this.shootTimer <= 0) {
+                this.shootTimer = Math.max(1.1, this.shootInterval - survivalTime * 0.008);
+                this.fireHearts(dx, dy);
+            }
+        }
+
+        // 重力與平台碰撞
+        this.vy += GRAVITY * dt;
+        this.applyPhysics(dt);
+    }
+
+    applyPhysics(dt) {
+        const prevBottom = this.y + this.h;
+        this.x += this.vx * dt;
+        this.y += this.vy * dt;
+
+        // 邊界限制（允許剛生成時走進畫面）
+        if (this.x < 10 && this.vx < 0) this.x = 10;
+        if (this.x + this.w > WORLD_W - 10 && this.vx > 0) this.x = WORLD_W - 10 - this.w;
+
+        this.onGround = false;
+        if (this.y + this.h >= GROUND_Y) {
+            this.y = GROUND_Y - this.h;
+            this.vy = 0;
+            this.onGround = true;
+        } else if (this.vy >= 0 && player.y + player.h <= this.y + this.h + 40) {
+            // 當玩家在跳台或更高處時，女學生會踩上跳台追擊；若玩家在更低處則直接往下跳
+            for (const p of PLATFORMS) {
+                const withinX = (this.x + this.w - 6 > p.x) && (this.x + 6 < p.x + p.w);
+                if (withinX && prevBottom <= p.y + 8 && this.y + this.h >= p.y) {
+                    this.y = p.y - this.h;
+                    this.vy = 0;
+                    this.onGround = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    fireHearts(dx, dy) {
+        const startX = this.x + this.w / 2;
+        const startY = this.y + 16;
+        const baseAngle = Math.atan2(dy, dx);
+        const bulletSpeed = (this.type === 'runner' ? 270 : 230) + Math.min(survivalTime * 1.1, 110);
+
+        sound.playHeartShoot();
+
+        if (this.type === 'shooter') {
+            // 三向散射小愛心
+            [-0.24, 0, 0.24].forEach(offset => {
+                const ang = baseAngle + offset;
+                hearts.push({
+                    x: startX, y: startY,
+                    vx: Math.cos(ang) * bulletSpeed * 0.9,
+                    vy: Math.sin(ang) * bulletSpeed * 0.9,
+                    size: 11, homing: false, life: 4.5
+                });
+            });
+        } else {
+            // 單發愛心（隨生存時間增加，偶爾出現微追蹤愛心）
+            const isHoming = survivalTime > 15 && Math.random() < 0.35;
+            hearts.push({
+                x: startX, y: startY,
+                vx: Math.cos(baseAngle) * bulletSpeed,
+                vy: Math.sin(baseAngle) * bulletSpeed,
+                size: isHoming ? 14 : 12,
+                homing: isHoming,
+                life: 4.5
+            });
+        }
+    }
+
+    takeHit(projectile) {
+        this.hp -= projectile.charged ? 2 : 1;
+        this.vx = projectile.dir * 260;
+        this.vy = -180;
+        this.isLunging = false;
+
+        if (this.hp <= 0) {
+            // 成功冷靜勸退！
+            repelCount++;
+            updateHUD();
+            sound.playHitEnemy(true);
+            spawnParticles(this.x + this.w / 2, this.y + this.h / 2, '#38bdf8', 16);
+            addFloatingText(this.x + this.w / 2, this.y - 10, '冷靜下來了！+1', '#38bdf8');
+            return true; // 移除此敵人
+        } else {
+            // 擊中暈眩
+            this.stunTimer = 1.6;
+            sound.playHitEnemy(false);
+            spawnParticles(this.x + this.w / 2, this.y + this.h / 2, '#fbbf24', 8);
+            addFloatingText(this.x + this.w / 2, this.y - 10, '暈眩！', '#fbbf24');
+            return false;
+        }
+    }
+
+    draw(ctx) {
+        ctx.save();
+        const cx = this.x + this.w / 2;
+        const cy = this.y + this.h / 2;
+
+        // 頭頂提示符號（驚嘆號 / 暈眩星星）
+        if (this.stunTimer > 0) {
+            ctx.font = 'bold 14px sans-serif';
+            ctx.fillStyle = '#fbbf24';
+            ctx.textAlign = 'center';
+            const spin = Math.sin(this.animTimer * 12) * 5;
+            ctx.fillText('★ 暈 ★', cx + spin, this.y - 10);
+        } else if (this.alertTimer > 0) {
+            ctx.font = '900 18px sans-serif';
+            ctx.fillStyle = '#fb7185';
+            ctx.textAlign = 'center';
+            ctx.fillText('❗♥', cx, this.y - 10);
+        }
+
+        ctx.translate(cx, cy);
+        if (this.isLunging) {
+            ctx.rotate(this.facing * 0.35); // 飛撲前傾姿勢
+        }
+        ctx.scale(this.facing, 1);
+
+        const swing = this.onGround ? Math.sin(this.animTimer * 18) * 6 : 4;
+
+        // 雙腿與白色長襪
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(-7 + swing, 8, 5, 14);
+        ctx.fillRect(2 - swing, 8, 5, 14);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-7 + swing, 14, 5, 8);
+        ctx.fillRect(2 - swing, 14, 5, 8);
+
+        // 水手服百褶裙（深藍）
+        ctx.fillStyle = '#1e3a8a';
+        ctx.beginPath();
+        ctx.moveTo(-10, 2);
+        ctx.lineTo(10, 2);
+        ctx.lineTo(13, 12);
+        ctx.lineTo(-13, 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // 白色水手服上衣
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.roundRect(-9, -10, 18, 13, 3);
+        ctx.fill();
+
+        // 胸前蝴蝶結絲帶
+        ctx.fillStyle = this.ribbonColor;
+        ctx.beginPath();
+        ctx.moveTo(4, -5);
+        ctx.lineTo(10, -8);
+        ctx.lineTo(10, -2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 頭部
+        ctx.fillStyle = '#fed7aa';
+        ctx.beginPath();
+        ctx.arc(0, -17, 9.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 髮型繪製
+        ctx.fillStyle = this.hairColor;
+        ctx.beginPath();
+        ctx.arc(0, -19, 10, Math.PI * 0.9, Math.PI * 2.1);
+        ctx.fill();
+
+        if (this.type === 'runner') {
+            // 高馬尾
+            ctx.beginPath();
+            ctx.ellipse(-11, -21, 7, 4, -0.4, 0, Math.PI * 2);
+            ctx.fill();
+        } else if (this.type === 'shooter') {
+            // 雙馬尾
+            ctx.fillRect(-11, -18, 4, 15);
+            ctx.fillRect(6, -18, 4, 15);
+        } else {
+            // 長直髮
+            ctx.fillRect(-10, -18, 6, 18);
+        }
+
+        // 閃亮愛心眼與害羞紅暈
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(3, -18, 3, 3);
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.5)';
+        ctx.fillRect(1, -14, 4, 2);
+
+        // 向前伸出的雙手（想抓住玩家）
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(3, -7, 11, 5);
+        ctx.fillStyle = '#fed7aa';
+        ctx.fillRect(13, -7, 4, 4);
+
+        ctx.restore();
+    }
+}
+
+/**
+ * ==========================================
+ * 6. 輔助繪圖與特效工具
+ * ==========================================
+ */
+function drawHeartShape(ctx, x, y, size, color = '#fb7185') {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    const topCurveHeight = size * 0.3;
+    ctx.moveTo(0, topCurveHeight);
+    ctx.bezierCurveTo(0, 0, -size, 0, -size, topCurveHeight);
+    ctx.bezierCurveTo(-size, size * 0.85, 0, size * 1.15, 0, size * 1.45);
+    ctx.bezierCurveTo(0, size * 1.15, size, size * 0.85, size, topCurveHeight);
+    ctx.bezierCurveTo(size, 0, 0, 0, 0, topCurveHeight);
+    ctx.closePath();
+    ctx.fill();
+
+    // 亮面反光
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    ctx.beginPath();
+    ctx.arc(-size * 0.42, size * 0.32, size * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+}
+
+function drawPaperPlane(ctx, p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.scale(p.dir, 1);
+
+    if (p.charged) {
+        // 蓄力大招發光氣場
+        ctx.shadowColor = '#fbbf24';
+        ctx.shadowBlur = 15;
+    }
+
+    const s = p.charged ? 1.85 : 1.0;
+    ctx.scale(s, s);
+
+    // 紙飛機本體
+    ctx.fillStyle = p.charged ? '#fef08a' : '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-10, -7);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-10, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // 折痕陰影
+    ctx.fillStyle = p.charged ? '#f59e0b' : '#94a3b8';
+    ctx.beginPath();
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-6, 0);
+    ctx.lineTo(-10, 7);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+}
+
+function spawnParticles(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 190;
+        particles.push({
+            x, y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 40,
+            color,
+            size: 3 + Math.random() * 4,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6
+        });
+    }
+}
+
+function addFloatingText(x, y, text, color) {
+    floatingTexts.push({ x, y, text, color, life: 0.9 });
+}
+
+/**
+ * ==========================================
+ * 7. 日系夕陽校園背景與跳台繪製
+ * ==========================================
+ */
+function drawCampusBackground(ctx) {
+    // 1. 黃昏放學天空漸層（夕陽橘紅到暮色紫藍）
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, GROUND_Y);
+    skyGrad.addColorStop(0, '#1e1b4b');
+    skyGrad.addColorStop(0.45, '#4c1d95');
+    skyGrad.addColorStop(0.78, '#be185d');
+    skyGrad.addColorStop(1, '#fb923c');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, WORLD_W, GROUND_Y);
+
+    // 夕陽圓盤
+    ctx.fillStyle = 'rgba(254, 240, 138, 0.25)';
+    ctx.beginPath();
+    ctx.arc(760, 290, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. 教室大面積落地玻璃窗框架（營造校園室內/走廊氛圍）
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
+    ctx.fillRect(0, 0, WORLD_W, 38); // 天花板橫樑
+    for (let wx = 40; wx < WORLD_W; wx += 180) {
+        ctx.fillStyle = 'rgba(30, 41, 59, 0.55)';
+        ctx.fillRect(wx, 38, 14, GROUND_Y - 38);
+    }
+
+    // 中央黑板裝飾（寫有放學值日生與倒數標語）
+    ctx.fillStyle = '#14532d';
+    ctx.strokeStyle = '#78350f';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.roundRect(330, 62, 300, 110, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    ctx.font = 'bold 14px "Noto Sans TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('放學後自習教室 — 保持冷靜！', 480, 95);
+    ctx.font = '12px "Noto Sans TC", sans-serif';
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.75)';
+    ctx.fillText('【值日生】鋼鐵直男   【目標】平安回家', 480, 122);
+
+    // 3. 繪製多層單向穿透跳台（課桌/置物櫃平台）
+    for (const p of PLATFORMS) {
+        // 平台陰影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.roundRect(p.x + 4, p.y + 6, p.w, p.h, 6);
+        ctx.fill();
+
+        // 木質桌面主體
+        const platGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+        platGrad.addColorStop(0, '#d97706');
+        platGrad.addColorStop(1, '#92400e');
+        ctx.fillStyle = platGrad;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 6);
+        ctx.fill();
+
+        // 頂部高光邊線（提示玩家可站立與向下穿透）
+        ctx.fillStyle = '#fde68a';
+        ctx.fillRect(p.x + 6, p.y + 1, p.w - 12, 2.5);
+
+        // 平台支撐角鐵裝飾
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(p.x + 14, p.y + p.h, 8, 10);
+        ctx.fillRect(p.x + p.w - 22, p.y + p.h, 8, 10);
+    }
+
+    // 4. 教室木質地板
+    const floorGrad = ctx.createLinearGradient(0, GROUND_Y, 0, WORLD_H);
+    floorGrad.addColorStop(0, '#78350f');
+    floorGrad.addColorStop(0.15, '#451a03');
+    floorGrad.addColorStop(1, '#1c1917');
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, GROUND_Y, WORLD_W, WORLD_H - GROUND_Y);
+
+    // 地板頂部亮邊
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(0, GROUND_Y, WORLD_W, 3);
+
+    // 教官哨子全場震懾閃光特效
+    if (whistleFlash > 0) {
+        ctx.fillStyle = `rgba(254, 240, 138, ${whistleFlash * 0.45})`;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+    }
+}
+
+/**
+ * ==========================================
+ * 8. 遊戲主迴圈與狀態管理
+ * ==========================================
+ */
+function updateHUD() {
+    // 渲染愛心 HP
+    const hpContainer = document.getElementById('hp-hearts');
+    hpContainer.innerHTML = '';
+    for (let i = 0; i < player.maxHp; i++) {
+        const span = document.createElement('span');
+        span.textContent = '💙';
+        span.className = 'heart-icon' + (i >= player.hp ? ' lost' : '');
+        hpContainer.appendChild(span);
+    }
+
+    document.getElementById('repel-count').textContent = repelCount;
+    document.getElementById('best-time-display').textContent = bestTime.toFixed(2) + 's';
+}
+
+function spawnEnemyWave() {
+    // 隨存活時間動態調整女學生種類與最大同場人數
+    const maxEnemies = Math.min(10, 3 + Math.floor(survivalTime / 10));
+    if (enemies.length >= maxEnemies) return;
+
+    const r = Math.random();
+    let type = 'normal';
+    if (survivalTime > 12 && r < 0.35) {
+        type = 'runner';
+    } else if (survivalTime > 22 && r < 0.65) {
+        type = 'shooter';
+    }
+    enemies.push(new Schoolgirl(type));
+}
+
+function spawnCampusItem() {
+    // 隨機在某個跳台上方生成「冰紅茶(回血)」或「教官哨子(震懾全場)」
+    const plat = PLATFORMS[Math.floor(Math.random() * PLATFORMS.length)];
+    const type = (player.hp < player.maxHp && Math.random() < 0.65) ? 'tea' : 'whistle';
+    items.push({
+        x: plat.x + plat.w / 2,
+        y: plat.y - 24,
+        type,
+        bobTimer: 0,
+        life: 11.0
+    });
+}
+
+function updateGame(dt) {
+    survivalTime += dt;
+    document.getElementById('survival-time').textContent = survivalTime.toFixed(2).padStart(5, '0') + 's';
+
+    // 更新衝刺與蓄力能量條
+    const dashReadyRatio = 1 - (player.dashCooldown / player.dashMaxCooldown);
+    document.getElementById('dash-bar').style.width = (dashReadyRatio * 100) + '%';
+    const chargeRatio = player.chargeTime / player.maxChargeTime;
+    document.getElementById('charge-bar').style.width = (chargeRatio * 100) + '%';
+
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 35);
+    if (whistleFlash > 0) whistleFlash = Math.max(0, whistleFlash - dt * 2.5);
+
+    // 1. 生成敵人計時器（隨時間加快）
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+        spawnEnemyWave();
+        spawnTimer = Math.max(0.85, 2.5 - survivalTime * 0.022);
+    }
+
+    // 2. 道具生成計時器
+    itemSpawnTimer -= dt;
+    if (itemSpawnTimer <= 0) {
+        spawnCampusItem();
+        itemSpawnTimer = 11 + Math.random() * 5;
+    }
+
+    // 3. 更新玩家
+    player.update(dt);
+
+    // 4. 更新衝刺殘影
+    for (let i = afterimages.length - 1; i >= 0; i--) {
+        afterimages[i].alpha -= dt * 2.5;
+        if (afterimages[i].alpha <= 0) afterimages.splice(i, 1);
+    }
+
+    // 5. 更新玩家射出的紙飛機
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+
+        // 紙飛機可擊落飛來的愛心彈幕！
+        for (let j = hearts.length - 1; j >= 0; j--) {
+            const h = hearts[j];
+            if (Math.hypot(p.x - h.x, p.y - h.y) < p.radius + h.size) {
+                spawnParticles(h.x, h.y, '#fb7185', 6);
+                hearts.splice(j, 1);
+                dodgedHearts++;
+                if (!p.charged) {
+                    p.pierce--;
+                    break;
+                }
+            }
+        }
+
+        // 紙飛機擊中女學生
+        for (let k = enemies.length - 1; k >= 0; k--) {
+            const e = enemies[k];
+            if (p.hitSet.has(e)) continue;
+            const hitX = p.x + p.radius > e.x && p.x - p.radius < e.x + e.w;
+            const hitY = p.y + p.radius > e.y && p.y - p.radius < e.y + e.h;
+            if (hitX && hitY) {
+                p.hitSet.add(e);
+                const defeated = e.takeHit(p);
+                if (defeated) enemies.splice(k, 1);
+                p.pierce--;
+                if (p.pierce <= 0) break;
+            }
+        }
+
+        if (p.pierce <= 0 || p.x < -40 || p.x > WORLD_W + 40) {
+            projectiles.splice(i, 1);
+        }
+    }
+
+    // 6. 更新女學生敵人
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        e.update(dt);
+
+        // 與玩家身體碰撞（飛撲或追上）
+        if (e.stunTimer <= 0) {
+            const overlapX = player.x + player.w - 6 > e.x + 4 && player.x + 6 < e.x + e.w - 4;
+            const overlapY = player.y + player.h - 4 > e.y + 4 && player.y + 6 < e.y + e.h - 4;
+            if (overlapX && overlapY) {
+                player.takeDamage();
+                // 碰撞後稍微彈開避免連續判定
+                e.vx = -e.facing * 220;
+                e.vy = -200;
+            }
+        }
+    }
+
+    // 7. 更新愛心彈幕
+    for (let i = hearts.length - 1; i >= 0; i--) {
+        const h = hearts[i];
+        h.life -= dt;
+
+        // 微追蹤愛心邏輯
+        if (h.homing) {
+            const targetAng = Math.atan2((player.y + player.h / 2) - h.y, (player.x + player.w / 2) - h.x);
+            const curSpd = Math.hypot(h.vx, h.vy);
+            h.vx += Math.cos(targetAng) * 260 * dt;
+            h.vy += Math.sin(targetAng) * 260 * dt;
+            const newSpd = Math.hypot(h.vx, h.vy);
+            h.vx = (h.vx / newSpd) * curSpd;
+            h.vy = (h.vy / newSpd) * curSpd;
+        }
+
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+
+        // 檢查是否擊中玩家
+        const pCx = player.x + player.w / 2;
+        const pCy = player.y + player.h / 2;
+        if (Math.hypot(h.x - pCx, h.y - pCy) < h.size + 12) {
+            if (player.isDashing) {
+                // 衝刺閃避成功！
+                dodgedHearts++;
+                spawnParticles(h.x, h.y, '#38bdf8', 6);
+                hearts.splice(i, 1);
+                continue;
+            } else {
+                player.takeDamage();
+                spawnParticles(h.x, h.y, '#fb7185', 8);
+                hearts.splice(i, 1);
+                continue;
+            }
+        }
+
+        // 超出畫面視為成功閃避
+        if (h.life <= 0 || h.x < -30 || h.x > WORLD_W + 30 || h.y < -30 || h.y > WORLD_H + 30) {
+            dodgedHearts++;
+            hearts.splice(i, 1);
+        }
+    }
+
+    // 8. 更新校園道具
+    for (let i = items.length - 1; i >= 0; i--) {
+        const it = items[i];
+        it.bobTimer += dt * 4;
+        it.life -= dt;
+
+        const pCx = player.x + player.w / 2;
+        const pCy = player.y + player.h / 2;
+        if (Math.hypot(it.x - pCx, it.y - pCy) < 32) {
+            if (it.type === 'tea') {
+                player.hp = Math.min(player.maxHp, player.hp + 1);
+                updateHUD();
+                sound.playPowerup(false);
+                addFloatingText(it.x, it.y - 12, '冰紅茶！理智 +1 HP', '#4ade80');
+                spawnParticles(it.x, it.y, '#4ade80', 12);
+            } else {
+                // 教官哨子：全場女學生暈眩 3.5 秒並清除場上愛心！
+                sound.playPowerup(true);
+                whistleFlash = 1.0;
+                screenShake = 10;
+                hearts = [];
+                enemies.forEach(e => { e.stunTimer = 3.5; e.isLunging = false; });
+                addFloatingText(it.x, it.y - 12, '嗶——！教官來了全員立正！', '#fbbf24');
+                spawnParticles(it.x, it.y, '#fbbf24', 20);
+            }
+            items.splice(i, 1);
+            continue;
+        }
+        if (it.life <= 0) items.splice(i, 1);
+    }
+
+    // 9. 更新粒子與飄浮文字
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 300 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+        const ft = floatingTexts[i];
+        ft.y -= 35 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+}
+
+function renderGame() {
+    ctx.save();
+    if (screenShake > 0) {
+        const sx = (Math.random() - 0.5) * screenShake;
+        const sy = (Math.random() - 0.5) * screenShake;
+        ctx.translate(sx, sy);
+    }
+
+    drawCampusBackground(ctx);
+
+    // 繪製校園道具
+    for (const it of items) {
+        const yOff = Math.sin(it.bobTimer) * 5;
+        ctx.save();
+        ctx.translate(it.x, it.y + yOff);
+        // 發光底圈
+        ctx.fillStyle = it.type === 'tea' ? 'rgba(74, 222, 128, 0.25)' : 'rgba(251, 191, 36, 0.3)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.font = '22px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(it.type === 'tea' ? '🥤' : '📣', 0, 0);
+        ctx.restore();
+    }
+
+    // 繪製衝刺殘影
+    for (const img of afterimages) {
+        ctx.fillStyle = `rgba(56, 189, 248, ${img.alpha * 0.45})`;
+        ctx.beginPath();
+        ctx.roundRect(img.x, img.y, img.w, img.h, 8);
+        ctx.fill();
+    }
+
+    // 繪製玩家與敵人
+    if (player) player.draw(ctx);
+    for (const e of enemies) e.draw(ctx);
+
+    // 繪製紙飛機
+    for (const p of projectiles) drawPaperPlane(ctx, p);
+
+    // 繪製愛心彈幕
+    for (const h of hearts) {
+        drawHeartShape(ctx, h.x, h.y - h.size * 0.6, h.size, h.homing ? '#e11d48' : '#fb7185');
+    }
+
+    // 繪製粒子
+    for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+    }
+    ctx.globalAlpha = 1;
+
+    // 繪製飄浮提示字
+    for (const ft of floatingTexts) {
+        ctx.globalAlpha = Math.min(1, ft.life * 1.5);
+        ctx.font = '900 14px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+}
+
+function gameLoop(timestamp) {
+    const dt = Math.min((timestamp - lastTime) / 1000, 0.05);
+    lastTime = timestamp;
+
+    if (gameState === 'PLAYING') {
+        updateGame(dt);
+    }
+    renderGame();
+
+    // 清除單幀按鍵狀態
+    for (const k in justPressed) {
+        justPressed[k] = false;
+    }
+
+    requestAnimationFrame(gameLoop);
+}
+
+/**
+ * ==========================================
+ * 9. 遊戲流程控制（開始 / 結算 / 評價系統）
+ * ==========================================
+ */
+function startGame() {
+    sound.init();
+    sound.startBGM();
+
+    player = new Player();
+    enemies = [];
+    projectiles = [];
+    hearts = [];
+    particles = [];
+    afterimages = [];
+    items = [];
+    floatingTexts = [];
+
+    survivalTime = 0;
+    repelCount = 0;
+    dodgedHearts = 0;
+    spawnTimer = 0.6;
+    itemSpawnTimer = 7.0;
+
+    // 初始生成兩位女學生
+    enemies.push(new Schoolgirl('normal'));
+    enemies.push(new Schoolgirl('normal'));
+
+    updateHUD();
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    gameState = 'PLAYING';
+}
+
+function getRankTitle(sec) {
+    if (sec >= 90) return '🏆 傳說級・絕對零度鋼鐵直男';
+    if (sec >= 60) return '⚡ 校園傳說・洛克人轉世';
+    if (sec >= 40) return '🛡️ 銅牆鐵壁・好人卡批發商';
+    if (sec >= 20) return '🏃 敏捷放學王・心如止水';
+    return '💦 差點淪陷・初出茅廬學弟';
+}
+
+function endGame() {
+    gameState = 'GAMEOVER';
+    sound.stopBGM();
+
+    if (survivalTime > bestTime) {
+        bestTime = survivalTime;
+        localStorage.setItem('campus_survivor_best', bestTime.toFixed(2));
+    }
+
+    document.getElementById('rank-title').textContent = getRankTitle(survivalTime);
+    document.getElementById('final-time').textContent = survivalTime.toFixed(2) + ' 秒';
+    document.getElementById('final-best').textContent = bestTime.toFixed(2) + ' 秒';
+    document.getElementById('final-repels').textContent = repelCount + ' 人';
+    document.getElementById('final-dodges').textContent = dodgedHearts + ' 發';
+
+    document.getElementById('gameover-screen').classList.remove('hidden');
+}
+
+// 按鈕事件監聽
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('restart-btn').addEventListener('click', startGame);
+document.getElementById('mute-btn').addEventListener('click', () => {
+    const isMuted = sound.toggleMute();
+    document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊';
+});
+
+// 初始化畫面與啟動主迴圈
+window.onload = () => {
+    player = new Player();
+    updateHUD();
+    lastTime = performance.now();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
